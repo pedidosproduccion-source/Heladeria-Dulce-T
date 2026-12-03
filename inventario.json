@@ -1,0 +1,9 @@
+{
+    "01": {
+        "nombre": "Paleta de mango",
+        "categoria": "Helados",
+        "precio": 2000.0,
+        "costo_variable": 1000.0,
+        "stock": 28
+    }
+}

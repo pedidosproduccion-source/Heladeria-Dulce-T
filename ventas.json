@@ -1,0 +1,24 @@
+[
+    {
+        "fecha": "2026-12-03 15:35:56",
+        "id_ticket": "T-153556",
+        "id_producto": "01",
+        "producto": "Paleta de mango",
+        "cantidad": 1,
+        "precio_unitario": 2000.0,
+        "costo_variable_unitario": 1000.0,
+        "metodo_pago": "Efectivo",
+        "total": 2000.0
+    },
+    {
+        "fecha": "2026-12-03 15:41:06",
+        "id_ticket": "T-154106",
+        "id_producto": "01",
+        "producto": "Paleta de mango",
+        "cantidad": 1,
+        "precio_unitario": 2000.0,
+        "costo_variable_unitario": 1000.0,
+        "metodo_pago": "Efectivo",
+        "total": 2000.0
+    }
+]
