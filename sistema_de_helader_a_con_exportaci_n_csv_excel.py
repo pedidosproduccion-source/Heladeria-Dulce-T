@@ -651,7 +651,7 @@ if vista == "🧾 Caja POS":
             st.markdown("</div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# 2. INVENTARIO
+# # 2. INVENTARIO
 # ---------------------------------------------------------
 elif vista == "📦 Inventario":
     st.header("Inventario y Costos Unitarios (COP)")
@@ -668,7 +668,7 @@ elif vista == "📦 Inventario":
     precio_defecto = 0.0
     cv_defecto = 0.0
     stock_defecto = 0
-    
+
     if seleccion_edicion != "-- Nuevo producto --":
         p_sel = seleccion_edicion.split(" - ", 1)[0]
         info_sel = inventario[p_sel]
@@ -725,6 +725,69 @@ elif vista == "📦 Inventario":
                 guardar_datos(ARCHIVO_INVENTARIO, inventario)
                 st.success(f"Producto '{nombre}' ({p_id}) actualizado.")
                 st.rerun()
+
+    st.subheader("Catálogo Actual (Edición directa en tabla)")
+
+    filas_editor = []
+    for p_id, info in inventario.items():
+        precio_num = float(info.get("precio", 0.0))
+        cv_num = float(info.get("costo_variable", 0.0))
+        filas_editor.append(
+            {
+                "ID": p_id,
+                "Categoría": info.get("categoria", "General"),
+                "Producto": info.get("nombre", ""),
+                "Precio": precio_num,
+                "Costo Var.": cv_num,
+                "Margen": precio_num - cv_num,
+                "Stock": int(info.get("stock", 0)),
+            }
+        )
+
+    df_editado = st.data_editor(
+        filas_editor,
+        key="editor_catalogo_inventario",
+        use_container_width=True,
+        hide_index=True,
+        disabled=["ID", "Margen"],
+        column_config={
+            "ID": st.column_config.TextColumn("ID"),
+            "Categoría": st.column_config.SelectboxColumn(
+                "Categoría",
+                options=["Helados", "Conos y Copas", "Copas", "Bebidas", "Toppings", "General"],
+            ),
+            "Producto": st.column_config.TextColumn("Producto"),
+            "Precio": st.column_config.NumberColumn("Precio (COP)", min_value=0.0, step=500.0, format="%.0f"),
+            "Costo Var.": st.column_config.NumberColumn("Costo Var. (COP)", min_value=0.0, step=500.0, format="%.0f"),
+            "Margen": st.column_config.NumberColumn("Margen (COP)", format="%.0f"),
+            "Stock": st.column_config.NumberColumn("Stock", min_value=0, step=1, format="%d"),
+        },
+    )
+
+    if st.button("💾 Guardar cambios de la tabla", key="btn_guardar_tabla_inv", type="primary"):
+        nuevo_inventario = {}
+        for fila in df_editado:
+            p_id = str(fila.get("ID", "")).strip().upper()
+            nombre = str(fila.get("Producto", "")).strip()
+            if not p_id or not nombre:
+                continue
+            precio_val = float(fila.get("Precio", 0.0))
+            cv_val = float(fila.get("Costo Var.", 0.0))
+            stock_val = int(fila.get("Stock", 0))
+            cat_val = str(fila.get("Categoría", "General")).strip()
+            nuevo_inventario[p_id] = {
+                "nombre": nombre,
+                "categoria": cat_val,
+                "precio": precio_val,
+                "costo_variable": cv_val,
+                "stock": stock_val,
+            }
+
+        inventario.clear()
+        inventario.update(nuevo_inventario)
+        guardar_datos(ARCHIVO_INVENTARIO, inventario)
+        st.success("Cambios de la tabla guardados en el inventario.")
+        st.rerun()
 
     
     st.subheader("Catálogo Actual")
