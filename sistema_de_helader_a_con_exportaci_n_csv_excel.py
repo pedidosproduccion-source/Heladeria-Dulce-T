@@ -726,35 +726,7 @@ elif vista == "📦 Inventario":
                 st.success(f"Producto '{nombre}' ({p_id}) actualizado.")
                 st.rerun()
 
-    with st.form("form_producto", clear_on_submit=True):
-        c1, c2, c3 = st.columns([1, 2, 1.2])
-        p_id = c1.text_input("Código / ID (ej. H01)").strip().upper()
-        nombre = c2.text_input("Nombre del producto (ej. Helado Fresa 1 Bola)").strip()
-        categoria = c3.selectbox(
-            "Categoría POS",
-            ["Helados", "Conos y Copas", "Bebidas", "Toppings", "General"],
-        )
-
-        n1, n2, n3 = st.columns(3)
-        precio = n1.number_input("Precio de venta (COP)", min_value=0.0, step=500.0, format="%.0f")
-        costo_var = n2.number_input("Costo variable unitario (COP)", min_value=0.0, step=500.0, format="%.0f")
-        stock = n3.number_input("Stock inicial", min_value=0, step=1)
-
-        if st.form_submit_button("💾 Guardar Producto", type="primary"):
-            if not p_id or not nombre:
-                st.error("Ingresa ID y nombre del producto.")
-            else:
-                inventario[p_id] = {
-                    "nombre": nombre,
-                    "categoria": categoria,
-                    "precio": float(precio),
-                    "costo_variable": float(costo_var),
-                    "stock": int(stock),
-                }
-                guardar_datos(ARCHIVO_INVENTARIO, inventario)
-                st.success(f"Producto '{nombre}' guardado.")
-                st.rerun()
-
+    
     st.subheader("Catálogo Actual")
     if not inventario:
         st.info("Sin productos registrados.")
