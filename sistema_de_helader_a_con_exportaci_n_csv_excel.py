@@ -334,7 +334,7 @@ transacciones_hoy = sum(
 st.markdown(
     f"""
     <div class="pos-topbar">
-        <h1>🍨 {NOMBRE_NEGOCIO.upper()} · TERMINAL POS</h1>
+        <h1>🍨 {NOMBRE_NEGOCIO.upper()} · </h1>
         <p>Ventas hoy: <strong>{formato_cop(total_hoy)}</strong> &nbsp;|&nbsp; Registros hoy: <strong>{transacciones_hoy}</strong> &nbsp;|&nbsp; Productos: <strong>{len(inventario)}</strong></p>
     </div>
     """,
