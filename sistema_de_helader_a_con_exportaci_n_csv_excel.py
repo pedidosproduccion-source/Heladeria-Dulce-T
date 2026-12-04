@@ -656,6 +656,76 @@ if vista == "🧾 Caja POS":
 elif vista == "📦 Inventario":
     st.header("Inventario y Costos Unitarios (COP)")
 
+    st.subheader("Agregar o Editar Producto")
+    opciones_edicion = ["-- Nuevo producto --"] + [
+        f"{p_id} - {info['nombre']}" for p_id, info in inventario.items()
+    ]
+    seleccion_edicion = st.selectbox("Selecciona un producto para editar", opciones_edicion)
+
+    id_defecto = ""
+    nombre_defecto = ""
+    cat_defecto = "Helados"
+    precio_defecto = 0.0
+    cv_defecto = 0.0
+    stock_defecto = 0
+    
+    if seleccion_edicion != "-- Nuevo producto --":
+        p_sel = seleccion_edicion.split(" - ", 1)[0]
+        info_sel = inventario[p_sel]
+        id_defecto = p_sel
+        nombre_defecto = info_sel["nombre"]
+        cat_defecto = info_sel.get("categoria", "Helados")
+        precio_defecto = float(info_sel["precio"])
+        cv_defecto = float(info_sel.get("costo_variable", 0.0))
+        stock_defecto = int(info_sel["stock"])
+
+    categorias_pos = ["Helados", "Conos y Copas", "Bebidas", "Toppings", "General"]
+    idx_cat = categorias_pos.index(cat_defecto) if cat_defecto in categorias_pos else 0
+
+    with st.form("form_producto", clear_on_submit=False):
+        c1, c2, c3 = st.columns([1, 2, 1.2])
+        p_id = c1.text_input("Código / ID (ej. H01)", value=id_defecto).strip().upper()
+        nombre = c2.text_input("Nombre del producto", value=nombre_defecto).strip()
+        categoria = c3.selectbox("Categoría POS", categorias_pos, index=idx_cat)
+
+        n1, n2, n3 = st.columns(3)
+        precio = n1.number_input(
+            "Precio de venta (COP)",
+            min_value=0.0,
+            value=precio_defecto,
+            step=500.0,
+            format="%.0f",
+        )
+        costo_var = n2.number_input(
+            "Costo variable unitario (COP)",
+            min_value=0.0,
+            value=cv_defecto,
+            step=500.0,
+            format="%.0f",
+        )
+        stock = n3.number_input("Stock disponible", min_value=0, value=stock_defecto, step=1)
+
+        if st.form_submit_button("💾 Guardar Cambios", type="primary"):
+            if not p_id or not nombre:
+                st.error("Ingresa ID y nombre del producto.")
+            else:
+                if (
+                    seleccion_edicion != "-- Nuevo producto --"
+                    and p_id != id_defecto
+                    and id_defecto in inventario
+                ):
+                    inventario.pop(id_defecto)
+                inventario[p_id] = {
+                    "nombre": nombre,
+                    "categoria": categoria,
+                    "precio": float(precio),
+                    "costo_variable": float(costo_var),
+                    "stock": int(stock),
+                }
+                guardar_datos(ARCHIVO_INVENTARIO, inventario)
+                st.success(f"Producto '{nombre}' ({p_id}) actualizado.")
+                st.rerun()
+
     with st.form("form_producto", clear_on_submit=True):
         c1, c2, c3 = st.columns([1, 2, 1.2])
         p_id = c1.text_input("Código / ID (ej. H01)").strip().upper()
