@@ -823,7 +823,7 @@ elif vista == "📜 Ventas y CSV":
 
         if filtrar_fecha:
             prefijo = fecha_elegida.strftime("%Y-%m-%d")
-            ventas_filtradas = [v for v in ventas if v["fecha"].startswith(prefijo)]
+            ventas_filtradas = [v for v in ventas if str(v.get("fecha", "")).startswith(prefijo)]
             sufijo = prefijo
         else:
             ventas_filtradas = ventas
@@ -832,13 +832,14 @@ elif vista == "📜 Ventas y CSV":
         if not ventas_filtradas:
             st.warning("No hay ventas para la fecha seleccionada.")
         else:
-            total_rec = sum(v["total"] for v in ventas_filtradas)
-            unid_tot = sum(v["cantidad"] for v in ventas_filtradas)
+            ventas_activas = [v for v in ventas_filtradas if v.get("estado", "Activa") != "Anulada"]
+            total_rec = sum(float(v.get("total", 0.0)) for v in ventas_activas)
+            unid_tot = sum(int(v.get("cantidad", 0)) for v in ventas_activas)
 
             m1, m2, m3 = st.columns(3)
             m1.metric("Total Recaudado", formato_cop(total_rec))
             m2.metric("Unidades Vendidas", unid_tot)
-            m3.metric("Registros", len(ventas_filtradas))
+            m3.metric("Registros Activos", len(ventas_activas))
 
             st.dataframe(ventas_filtradas, use_container_width=True, hide_index=True)
 
@@ -866,13 +867,82 @@ elif vista == "📜 Ventas y CSV":
                         "id_ticket": ticket_sel,
                         "fecha": items_t[0]["fecha"],
                         "items": items_t,
-                        "total": sum(float(x["total"]) for x in items_t),
+                        "total": sum(float(x["total"]) for x in items_t if x.get("estado", "Activa") != "Anulada"),
                         "metodo_pago": items_t[0].get("metodo_pago", "Efectivo"),
                         "efectivo_recibido": 0.0,
                         "cambio": 0.0,
                     }
                     renderizar_recibo_termico(recibo_hist, ancho_mm=st.session_state.ancho_papel)
                     boton_imprimir_termica("print_ticket_hist")
+
+        st.divider()
+        st.subheader("Anular Venta o Registrar Devolución")
+
+        opciones_ventas = []
+        for idx, v in enumerate(ventas):
+            estado = v.get("estado", "Activa")
+            ticket_v = v.get("id_ticket", f"Reg-{idx + 1}")
+            prod_v = v.get("producto") or v.get("nombre") or ""
+            cant_v = int(v.get("cantidad", 0))
+            fecha_v = v.get("fecha", "")
+            total_v = float(v.get("total", 0.0))
+            detalle_prod = f" | {prod_v} x{cant_v}" if prod_v else ""
+            opciones_ventas.append(
+                (
+                    idx,
+                    f"Ticket {ticket_v}{detalle_prod} | {fecha_v} | {formato_cop(total_v)} | {estado}",
+                )
+            )
+
+        etiquetas = [op[1] for op in opciones_ventas]
+        seleccion_v = st.selectbox("Selecciona la venta o registro", etiquetas, key="sel_venta_anular")
+        idx_sel = opciones_ventas[etiquetas.index(seleccion_v)][0]
+        venta_sel = ventas[idx_sel]
+
+        anular_ticket_completo = st.checkbox(
+            "Anular todo el ticket (si la venta tuvo varios productos)",
+            value=True,
+            key="chk_anular_ticket",
+        )
+        devolver_stock = st.checkbox(
+            "Devolver unidades al inventario",
+            value=True,
+            key="chk_devolver_stock",
+        )
+        motivo = st.text_input(
+            "Motivo (ej. Error de digitación, cliente no lo quiso, devolución)",
+            key="motivo_anulacion",
+        ).strip()
+
+        if st.button("❌ Anular Venta / Devolver", type="primary", key="btn_anular_venta"):
+            ticket_objetivo = venta_sel.get("id_ticket")
+            if anular_ticket_completo and ticket_objetivo:
+                objetivos = [v for v in ventas if v.get("id_ticket") == ticket_objetivo]
+            else:
+                objetivos = [venta_sel]
+
+            pendientes = [v for v in objetivos if v.get("estado", "Activa") != "Anulada"]
+            if not pendientes:
+                st.warning("La venta o ticket seleccionado ya figura como Anulada.")
+            else:
+                if devolver_stock:
+                    for item in pendientes:
+                        p_id = item.get("id") or item.get("id_producto")
+                        cant = int(item.get("cantidad", 0))
+                        if p_id in inventario:
+                            inventario[p_id]["stock"] = int(inventario[p_id].get("stock", 0)) + cant
+                    guardar_datos(ARCHIVO_INVENTARIO, inventario)
+
+                motivo_final = motivo if motivo else "Anulación / Devolución"
+                for item in pendientes:
+                    item["estado"] = "Anulada"
+                    item["motivo_anulacion"] = motivo_final
+
+                guardar_datos(ARCHIVO_VENTAS, ventas)
+                st.success("Venta anulada y stock actualizado.")
+                st.rerun()
+                    
+    
 
 # ---------------------------------------------------------
 # 4. CONTABILIDAD Y PUNTO DE EQUILIBRIO
